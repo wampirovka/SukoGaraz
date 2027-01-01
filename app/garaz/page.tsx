@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { VehicleForm } from "./VehicleForm";
+import { InvitationList } from "./InvitationList";
 
 export default async function GaragePage() {
   const session = await auth();
@@ -33,6 +34,7 @@ export default async function GaragePage() {
           <article className="rounded-2xl border border-white/10 bg-garage-900 p-6"><p className="text-sm text-zinc-400">Dostupná vozidla</p><p className="mt-2 text-4xl font-bold">{vehicles.length}</p></article>
           <article className="rounded-2xl border border-white/10 bg-garage-900 p-6"><p className="text-sm text-zinc-400">Vlastní vozidla</p><p className="mt-2 text-4xl font-bold">{ownedCount}</p></article>
         </div>
+        <InvitationList />
         <section className="mt-10">
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Vozidla</h2><span className="text-sm text-zinc-500">{vehicles.length} celkem</span></div>
           {vehicles.length === 0 ? (
