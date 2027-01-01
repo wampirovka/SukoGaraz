@@ -7,6 +7,7 @@ import { VehicleEditor } from "./VehicleEditor";
 import { MemberManager } from "./MemberManager";
 import { ServiceManager } from "./ServiceManager";
 import { FuelManager } from "./FuelManager";
+import { ExpenseManager } from "./ExpenseManager";
 
 export default async function VehiclePage({ params }: { params: Promise<{ vehicleId: string }> }) {
   const session = await auth();
@@ -19,18 +20,21 @@ export default async function VehiclePage({ params }: { params: Promise<{ vehicl
 
   // Financial data is queried only for the owner. Mechanics never receive these values.
   const costSummary = access.role === "OWNER" ? await (async () => {
-    const [fuelEntries, serviceLines] = await Promise.all([
+    const [fuelEntries, serviceLines, expenses] = await Promise.all([
       prisma.fuelEntry.findMany({ where: { vehicleId }, select: { occurredAt: true, totalPrice: true } }),
-      prisma.serviceLine.findMany({ where: { serviceRecord: { vehicleId } }, select: { createdAt: true, totalPrice: true } })
+      prisma.serviceLine.findMany({ where: { serviceRecord: { vehicleId } }, select: { totalPrice: true, serviceRecord: { select: { completedAt: true, receivedAt: true, createdAt: true } } } }),
+      prisma.vehicleExpense.findMany({ where: { vehicleId }, select: { occurredAt: true, amount: true } })
     ]);
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const fuelTotal = fuelEntries.reduce((sum, item) => sum + Number(item.totalPrice ?? 0), 0);
     const serviceTotal = serviceLines.reduce((sum, item) => sum + Number(item.totalPrice), 0);
+    const expenseTotal = expenses.reduce((sum, item) => sum + Number(item.amount), 0);
     const fuelMonth = fuelEntries.filter(item => item.occurredAt >= monthStart).reduce((sum, item) => sum + Number(item.totalPrice ?? 0), 0);
-    const serviceMonth = serviceLines.filter(item => item.createdAt >= monthStart).reduce((sum, item) => sum + Number(item.totalPrice), 0);
+    const serviceMonth = serviceLines.filter(item => (item.serviceRecord.completedAt ?? item.serviceRecord.receivedAt ?? item.serviceRecord.createdAt) >= monthStart).reduce((sum, item) => sum + Number(item.totalPrice), 0);
+    const expenseMonth = expenses.filter(item => item.occurredAt >= monthStart).reduce((sum, item) => sum + Number(item.amount), 0);
     const fuelUnpriced = fuelEntries.filter(item => item.totalPrice == null).length;
-    return { fuelTotal, serviceTotal, fuelMonth, serviceMonth, fuelUnpriced, fuelCount: fuelEntries.length, serviceLineCount: serviceLines.length };
+    return { fuelTotal, serviceTotal, expenseTotal, fuelMonth, serviceMonth, expenseMonth, fuelUnpriced, fuelCount: fuelEntries.length, serviceLineCount: serviceLines.length, expenseCount: expenses.length };
   })() : null;
   return <main className="min-h-screen">
     <header className="border-b border-white/10 px-6 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between"><Link href="/garaz" className="font-bold">← Moje garáž</Link><span className="text-sm text-zinc-500">{access.role === "OWNER" ? "Majitel" : "Mechanik"}</span></div></header>
@@ -44,16 +48,16 @@ export default async function VehiclePage({ params }: { params: Promise<{ vehicl
         engine: vehicle.engine, fuelType: vehicle.fuelType, engineCapacityCc: vehicle.engineCapacityCc,
         powerKw: vehicle.powerKw, currentOdometerKm: vehicle.currentOdometerKm, color: vehicle.color, notes: vehicle.notes
       }} /> : <p className="mt-8 rounded-xl border border-white/10 p-5 text-zinc-300">Úpravy údajů vozidla může provádět pouze jeho majitel.</p>}
-      {access.role === "OWNER" && <FuelManager vehicleId={vehicle.id} />}
+      {access.role === "OWNER" && <FuelManager vehicleId={vehicle.id} />}\n      {access.role === "OWNER" && <ExpenseManager vehicleId={vehicle.id} />}
       {costSummary && <section className="mt-8 rounded-2xl border border-white/10 bg-garage-900 p-6">
         <div><h2 className="text-xl font-bold">Přehled nákladů</h2><p className="mt-1 text-sm text-zinc-400">Součet evidovaného tankování a servisních položek. Servis se počítá pouze z položek, nikoli z dalšího souhrnného řádku.</p></div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <article className="rounded-xl border border-white/10 p-4"><p className="text-sm text-zinc-400">Celkem evidováno</p><p className="mt-2 text-2xl font-bold">{(costSummary.fuelTotal + costSummary.serviceTotal).toLocaleString("cs-CZ",{style:"currency",currency:"CZK"})}</p></article>
+          <article className="rounded-xl border border-white/10 p-4"><p className="text-sm text-zinc-400">Celkem evidováno</p><p className="mt-2 text-2xl font-bold">{(costSummary.fuelTotal + costSummary.serviceTotal + costSummary.expenseTotal).toLocaleString("cs-CZ",{style:"currency",currency:"CZK"})}</p></article>
           <article className="rounded-xl border border-white/10 p-4"><p className="text-sm text-zinc-400">Tankování celkem</p><p className="mt-2 text-2xl font-bold">{costSummary.fuelTotal.toLocaleString("cs-CZ",{style:"currency",currency:"CZK"})}</p></article>
           <article className="rounded-xl border border-white/10 p-4"><p className="text-sm text-zinc-400">Servis a díly celkem</p><p className="mt-2 text-2xl font-bold">{costSummary.serviceTotal.toLocaleString("cs-CZ",{style:"currency",currency:"CZK"})}</p></article>
-          <article className="rounded-xl border border-white/10 p-4"><p className="text-sm text-zinc-400">Tento měsíc</p><p className="mt-2 text-2xl font-bold">{(costSummary.fuelMonth + costSummary.serviceMonth).toLocaleString("cs-CZ",{style:"currency",currency:"CZK"})}</p></article>
+          <article className="rounded-xl border border-white/10 p-4"><p className="text-sm text-zinc-400">Další náklady</p><p className="mt-2 text-2xl font-bold">{costSummary.expenseTotal.toLocaleString("cs-CZ",{style:"currency",currency:"CZK"})}</p></article>\n          <article className="rounded-xl border border-white/10 p-4"><p className="text-sm text-zinc-400">Tento měsíc</p><p className="mt-2 text-2xl font-bold">{(costSummary.fuelMonth + costSummary.serviceMonth + costSummary.expenseMonth).toLocaleString("cs-CZ",{style:"currency",currency:"CZK"})}</p></article>
         </div>
-        <p className="mt-4 text-xs text-zinc-500">Záznamů tankování: {costSummary.fuelCount} · servisních položek: {costSummary.serviceLineCount}{costSummary.fuelUnpriced > 0 ? ` · ${costSummary.fuelUnpriced} tankování bez zadané ceny není v součtu zahrnuto` : ""}. Přehled zahrnuje pouze údaje, které byly skutečně zadány.</p>
+        <p className="mt-4 text-xs text-zinc-500">Záznamů tankování: {costSummary.fuelCount} · servisních položek: {costSummary.serviceLineCount} · ostatních nákladů: {costSummary.expenseCount}{costSummary.fuelUnpriced > 0 ? ` · ${costSummary.fuelUnpriced} tankování bez zadané ceny není v součtu zahrnuto` : ""}. Přehled zahrnuje pouze údaje, které byly skutečně zadány.</p>
       </section>}
       <ServiceManager vehicleId={vehicle.id} canCreate={true} />
       {access.role === "OWNER" && <MemberManager vehicleId={vehicle.id} />}
