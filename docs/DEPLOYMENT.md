@@ -24,14 +24,14 @@ Adresář `PRIVATE_UPLOAD_DIR` musí být zapisovatelný uživatelem aplikace. N
 ## Build a spuštění
 
 ```bash
-npm ci
+npm install
 npx prisma generate
 npx prisma migrate deploy
 npm run build
 npm run start
 ```
 
-Aplikaci provozujte za HTTPS reverzní proxy. Před nasazením zálohujte databázi a privátní adresář. Migrace aplikujte před přepnutím provozu na novou verzi.
+Aplikaci provozujte za HTTPS reverzní proxy. Proxy musí přepisovat (ne pouze připojovat) hlavičky `X-Forwarded-For` nebo `X-Real-IP`, aby klient nemohl podvrhnout IP adresu používanou pro rate limiting. Před nasazením zálohujte databázi a privátní adresář. Migrace aplikujte před přepnutím provozu na novou verzi.
 
 ## Plánované připomínky
 
@@ -66,5 +66,5 @@ Dokumenty jsou povolené jako PDF/JPG/PNG/WEBP, maximálně 15 MB. Server kontro
 - [ ] Spustit CI a odstranit všechna selhání
 - [ ] Otestovat role majitele a mechanika včetně přímých API požadavků
 - [ ] Otestovat registraci, ověření e-mailu, reset hesla a cron
-- [ ] Zkontrolovat závislosti a bezpečnostní advisories
+- [ ] Zkontrolovat závislosti a bezpečnostní advisories; CI spouští `npm audit --audit-level=high`
 - [ ] Provést testovací nasazení s reálnou PostgreSQL a persistentním diskem
