@@ -7,7 +7,7 @@ Veřejná webová aplikace/PWA pro evidenci vozidel, tankování, servisu, záva
 - Next.js + TypeScript + Tailwind CSS
 - PostgreSQL + Prisma
 - Auth.js (credentials, JWT session) + bcrypt
-- PWA a privátní soubory budou doplněny v dalších milnících
+- PWA manifest a service worker pro instalaci\n- Privátní úložiště dokumentů mimo veřejný web root
 
 ## Spuštění lokálně
 
@@ -33,7 +33,7 @@ Aplikace poběží na http://localhost:3000.
 - Mechanik nemá přístup k tankování, cenám paliva ani souhrnným nákladům vozidla.
 - Oprávnění se ověřují na serveru podle databáze. Role z klienta ani JWT se nepovažuje za autoritativní.
 - API pro servis vrací mechanikovi pouze jeho vlastní finanční položky. API tankování je pouze pro majitele.
-- Dokumenty se budou vydávat výhradně přes autorizovaný serverový endpoint; storageKey není veřejná URL.
+- Dokumenty se vydávají výhradně přes autorizovaný serverový endpoint; storageKey není veřejná URL.
 
 ## Aktuální stav
 
@@ -46,8 +46,8 @@ Aplikace poběží na http://localhost:3000.
 - [x] E-mailové ověření, reset hesla a databázové omezení pokusů o přihlášení/registraci (SMTP vyžaduje konfiguraci)
 - [ ] Testy autorizace včetně pokusů o přístup k cizím vozidlům
 - [ ] CRUD vozidel a správa pozvánek mechaniků
-- [ ] Moduly servisu, tankování, nákladů, závad a připomínek
-- [ ] Dokumenty, notifikace, exporty a PWA
+- [x] Moduly servisu, tankování, nákladů, závad a připomínek
+- [x] Dokumenty, in-app notifikace, plánované připomínky a základ PWA\n- [ ] Exporty, testy autorizace, finální bezpečnostní review a produkční nasazení
 
 ## Bezpečnostní poznámky
 
@@ -62,3 +62,4 @@ Pro ověřování adres a obnovu hesla nastavte v prostředí aplikace:
 - `APP_URL` jako veřejnou základní adresu aplikace (např. `https://garaz.example.cz`)
 
 Odkazy pro ověření e-mailu platí 24 hodin, odkazy pro obnovu hesla 1 hodinu. V databázi se ukládají pouze SHA-256 otisky náhodných tokenů. Rate limiting používá PostgreSQL, takže funguje i při více instancích aplikace.
+\n\n## Nasazení\n\nPodrobný postup, proměnné prostředí, privátní storage a plánování připomínek popisuje [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).\n
