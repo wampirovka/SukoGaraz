@@ -28,9 +28,13 @@ export default async function GaragePage() {
         </form></div>
       </header>
       <section className="mx-auto max-w-6xl px-6 py-10 lg:py-14">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-yellow-400">Osobní přehled</p>
-        <h1 className="mt-3 text-4xl font-bold">Moje garáž</h1>
-        <p className="mt-3 text-zinc-400">Přehled vozidel a jejich technických údajů.</p>
+        <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#1b2228] via-[#13191e] to-[#101418] p-7 shadow-2xl shadow-black/20 sm:p-10">
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-yellow-400">Osobní přehled</p>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-5">
+            <div><h1 className="text-4xl font-black tracking-tight sm:text-5xl">Moje garáž<span className="text-yellow-400">.</span></h1><p className="mt-3 max-w-xl text-zinc-400">Vozidla, servisní historie a provozní náklady přehledně na jednom místě.</p></div>
+            <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/10 px-5 py-3"><p className="text-xs text-zinc-400">Dostupná vozidla</p><p className="mt-1 text-3xl font-black text-yellow-300">{vehicles.length}</p></div>
+          </div>
+        </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <article className="rounded-2xl border border-white/10 bg-garage-900/80 p-6 transition hover:border-yellow-400/30"><p className="text-sm text-zinc-400">Dostupná vozidla</p><p className="mt-2 text-4xl font-bold">{vehicles.length}</p></article>
           <article className="rounded-2xl border border-white/10 bg-garage-900/80 p-6 transition hover:border-yellow-400/30"><p className="text-sm text-zinc-400">Vlastní vozidla</p><p className="mt-2 text-4xl font-bold">{ownedCount}</p></article>
