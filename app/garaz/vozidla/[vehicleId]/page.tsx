@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getVehicleAccess } from "@/lib/authz";
 import { VehicleEditor } from "./VehicleEditor";
+import { MemberManager } from "./MemberManager";
 
 export default async function VehiclePage({ params }: { params: Promise<{ vehicleId: string }> }) {
   const session = await auth();
