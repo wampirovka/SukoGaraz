@@ -4,6 +4,7 @@ import path from "node:path";
 import {auth} from "@/auth";
 import {prisma} from "@/lib/prisma";
 import {getVehicleAccess} from "@/lib/authz";
+import {canDeleteDocument} from "@/lib/access-policy";
 export const runtime="nodejs";
 export async function GET(_request:Request,context:{params:Promise<{vehicleId:string;documentId:string}>}){
  const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Nepřihlášen."},{status:401});
@@ -24,7 +25,7 @@ export async function DELETE(_request:Request,context:{params:Promise<{vehicleId
  const {vehicleId,documentId}=await context.params;const access=await getVehicleAccess(vehicleId,session.user.id);
  if(!access)return NextResponse.json({error:"Dokument nebyl nalezen."},{status:404});
  const doc=await prisma.document.findFirst({where:{id:documentId,vehicleId},select:{id:true,storageKey:true,uploadedById:true}});
- if(!doc|| (access.role!=="OWNER"&&doc.uploadedById!==session.user.id))return NextResponse.json({error:"Dokument nebyl nalezen."},{status:404});
+ if(!doc||!canDeleteDocument(access.role,session.user.id,doc.uploadedById))return NextResponse.json({error:"Dokument nebyl nalezen."},{status:404});
  const dir=path.resolve(process.env.PRIVATE_UPLOAD_DIR||path.join(process.cwd(),"private-uploads"));
  const {unlink}=await import("node:fs/promises");
  await prisma.$transaction(async tx=>{
