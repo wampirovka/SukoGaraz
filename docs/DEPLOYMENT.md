@@ -31,7 +31,7 @@ npm run build
 npm run start
 ```
 
-Aplikaci provozujte za HTTPS reverzní proxy. Proxy musí přepisovat (ne pouze připojovat) hlavičky `X-Forwarded-For` nebo `X-Real-IP`, aby klient nemohl podvrhnout IP adresu používanou pro rate limiting. Před nasazením zálohujte databázi a privátní adresář. Migrace aplikujte před přepnutím provozu na novou verzi.
+Aplikaci provozujte za HTTPS reverzní proxy. Proxy musí předávat správné `Host` a `X-Forwarded-Proto` hlavičky a přepisovat (ne pouze připojovat) `X-Forwarded-For` nebo `X-Real-IP`, aby klient nemohl podvrhnout IP adresu používanou pro rate limiting. Docker konfigurace důvěřuje hostu předanému přes tuto proxy (`AUTH_TRUST_HOST=true`); port aplikace proto zůstává navázaný pouze na loopback. Před nasazením zálohujte databázi a privátní adresář. Migrace aplikujte před přepnutím provozu na novou verzi.
 
 ## Plánované připomínky
 
@@ -66,7 +66,7 @@ Dokumenty jsou povolené jako PDF/JPG/PNG/WEBP, maximálně 15 MB. Server kontro
 - [ ] Ověřit doručování SMTP a SPF/DKIM/DMARC domény
 - [ ] Nastavit persistentní úložiště a otestovat obnovu souborů ze zálohy
 - [ ] Nastavit denní databázové zálohy a pravidelný test obnovy
-- [ ] Nastavit HTTPS, bezpečnostní hlavičky a omezení velikosti požadavků na proxy
+- [ ] Nastavit HTTPS, bezpečnostní hlavičky a limit uploadu alespoň 16 MB na proxy
 - [ ] Spustit `npm run test:policy`, typecheck a build
 - [ ] Spustit CI a odstranit všechna selhání
 - [ ] Otestovat role majitele a mechanika včetně přímých API požadavků
