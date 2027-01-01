@@ -23,10 +23,16 @@ export async function POST(request: Request) {
   if (!(await enforceRateLimit(`forgot:email:${emailKey}`, 3, 60 * 60_000))) {
     return NextResponse.json({ message: genericMessage }, { status: 200 });
   }
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, emailVerified: true } });
-  if (user?.emailVerified) {
-    const token = await createSecurityToken(user.id, "PASSWORD_RESET", 60 * 60_000);
-    await sendPasswordResetEmail(user.email, token);
+
+  try {
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, emailVerified: true } });
+    if (user?.emailVerified) {
+      const token = await createSecurityToken(user.id, "PASSWORD_RESET", 60 * 60_000);
+      await sendPasswordResetEmail(user.email, token);
+    }
+  } catch (error) {
+    // Keep the response identical for existing and unknown accounts.
+    console.error("Password recovery processing failed", error);
   }
   return NextResponse.json({ message: genericMessage });
 }
