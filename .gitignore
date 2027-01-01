@@ -9,3 +9,6 @@ coverage
 *.log
 .DS_Store
 .vercel
+
+# Local private uploads, never commit user documents
+private-uploads/
