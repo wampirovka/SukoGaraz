@@ -18,6 +18,11 @@ export default async function GaragePage() {
     orderBy: { createdAt: "desc" }
   });
   const ownedCount = vehicles.filter(v => v.ownerId === session.user.id).length;
+  const vehicleIds = vehicles.map(vehicle => vehicle.id);
+  const [openDefects, activeReminders] = await Promise.all([
+    prisma.defect.count({ where: { vehicleId: { in: vehicleIds }, status: { not: "RESOLVED" } } }),
+    prisma.reminder.count({ where: { vehicleId: { in: vehicleIds }, isCompleted: false } })
+  ]);
 
   return (
     <main className="min-h-screen">
@@ -35,9 +40,11 @@ export default async function GaragePage() {
             <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/10 px-5 py-3"><p className="text-xs text-zinc-400">Dostupná vozidla</p><p className="mt-1 text-3xl font-black text-yellow-300">{vehicles.length}</p></div>
           </div>
         </div>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-2xl border border-white/10 bg-garage-900/80 p-6 transition hover:border-yellow-400/30"><p className="text-sm text-zinc-400">Dostupná vozidla</p><p className="mt-2 text-4xl font-bold">{vehicles.length}</p></article>
           <article className="rounded-2xl border border-white/10 bg-garage-900/80 p-6 transition hover:border-yellow-400/30"><p className="text-sm text-zinc-400">Vlastní vozidla</p><p className="mt-2 text-4xl font-bold">{ownedCount}</p></article>
+          <article className="rounded-2xl border border-white/10 bg-garage-900/80 p-6 transition hover:border-yellow-400/30"><p className="text-sm text-zinc-400">Otevřené závady</p><p className="mt-2 text-4xl font-bold">{openDefects}</p></article>
+          <article className="rounded-2xl border border-white/10 bg-garage-900/80 p-6 transition hover:border-yellow-400/30"><p className="text-sm text-zinc-400">Aktivní připomínky</p><p className="mt-2 text-4xl font-bold">{activeReminders}</p></article>
         </div>
         <InvitationList />
         <section className="mt-10">
