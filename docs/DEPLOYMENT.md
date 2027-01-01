@@ -63,6 +63,7 @@ Dokumenty jsou povolené jako PDF/JPG/PNG/WEBP, maximálně 15 MB. Server kontro
 - [ ] Nastavit persistentní úložiště a otestovat obnovu souborů ze zálohy
 - [ ] Nastavit denní databázové zálohy a pravidelný test obnovy
 - [ ] Nastavit HTTPS, bezpečnostní hlavičky a omezení velikosti požadavků na proxy
+- [ ] Spustit `npm run test:policy`, typecheck a build
 - [ ] Spustit CI a odstranit všechna selhání
 - [ ] Otestovat role majitele a mechanika včetně přímých API požadavků
 - [ ] Otestovat registraci, ověření e-mailu, reset hesla a cron
