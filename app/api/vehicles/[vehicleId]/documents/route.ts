@@ -35,7 +35,7 @@ export async function POST(request:Request,context:{params:Promise<{vehicleId:st
  if(typeof kind!=="string"||!(kinds as readonly string[]).includes(kind))return NextResponse.json({error:"Neplatný typ dokumentu."},{status:400});
  const bytes=Buffer.from(await file.arrayBuffer());
  if(!matchesSignature(file.type,bytes.subarray(0,16)))return NextResponse.json({error:"Obsah souboru neodpovídá deklarovanému typu."},{status:400});
- const safeName=file.name.replace(/[^\\p{L}\\p{N}._ -]/gu,"_").slice(0,180)||"dokument";
+ const safeName=file.name.replace(/[^\p{L}\p{N}._ -]/gu,"_").slice(0,180)||"dokument";
  const storageDir=path.resolve(process.env.PRIVATE_UPLOAD_DIR||path.join(process.cwd(),"private-uploads"));
  const storageKey=randomUUID();
  try{
