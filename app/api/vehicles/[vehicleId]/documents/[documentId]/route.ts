@@ -18,3 +18,19 @@ export async function GET(_request:Request,context:{params:Promise<{vehicleId:st
   return new NextResponse(bytes,{headers:{"Content-Type":doc.mimeType,"Content-Disposition":"attachment; filename=\""+safeName+"\"","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  }catch{return NextResponse.json({error:"Soubor nebyl nalezen v privátním úložišti."},{status:404});}
 }
+
+export async function DELETE(_request:Request,context:{params:Promise<{vehicleId:string;documentId:string}>}){
+ const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Nepřihlášen."},{status:401});
+ const {vehicleId,documentId}=await context.params;const access=await getVehicleAccess(vehicleId,session.user.id);
+ if(!access)return NextResponse.json({error:"Dokument nebyl nalezen."},{status:404});
+ const doc=await prisma.document.findFirst({where:{id:documentId,vehicleId},select:{id:true,storageKey:true,uploadedById:true}});
+ if(!doc|| (access.role!=="OWNER"&&doc.uploadedById!==session.user.id))return NextResponse.json({error:"Dokument nebyl nalezen."},{status:404});
+ const dir=path.resolve(process.env.PRIVATE_UPLOAD_DIR||path.join(process.cwd(),"private-uploads"));
+ const {unlink}=await import("node:fs/promises");
+ await prisma.$transaction(async tx=>{
+  await tx.document.delete({where:{id:doc.id}});
+  await tx.auditLog.create({data:{userId:session.user!.id,vehicleId,action:"VEHICLE_DOCUMENT_DELETED",entityType:"Document",entityId:doc.id}});
+ });
+ await unlink(path.join(dir,doc.storageKey)).catch(()=>undefined);
+ return NextResponse.json({success:true});
+}
