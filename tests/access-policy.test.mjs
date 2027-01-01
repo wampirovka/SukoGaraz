@@ -5,6 +5,7 @@ import {
   canManageReminder,
   canManageServiceRecord,
   canViewVehicleCosts,
+  hasCurrentSessionVersion,
   serviceLineAuthorWhere
 } from "../lib/access-policy.ts";
 
@@ -35,4 +36,12 @@ test("mechanic service-line query excludes other mechanics' itemized prices", ()
   assert.deepEqual(serviceLineAuthorWhere("MECHANIC", "mechanic-1"), {
     serviceRecord: { authorId: "mechanic-1" }
   });
+});
+
+test("session versions reject legacy and revoked JWT sessions", () => {
+  assert.equal(hasCurrentSessionVersion(0, 0), true);
+  assert.equal(hasCurrentSessionVersion(3, 3), true);
+  assert.equal(hasCurrentSessionVersion(2, 3), false);
+  assert.equal(hasCurrentSessionVersion(undefined, 0), false);
+  assert.equal(hasCurrentSessionVersion("0", 0), false);
 });
