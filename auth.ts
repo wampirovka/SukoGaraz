@@ -27,7 +27,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
         const email = parsed.data.email.trim().toLowerCase();
         const user = await prisma.user.findUnique({ where: { email } });
-        if (!user?.passwordHash) return null;
+        if (!user?.passwordHash || !user.emailVerified) return null;
         if (!(await compare(parsed.data.password, user.passwordHash))) return null;
         return { id: user.id, name: user.name, email: user.email, image: user.image };
       }
