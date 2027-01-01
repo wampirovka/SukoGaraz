@@ -20,7 +20,7 @@ export async function GET(_request:Request,context:{params:Promise<{vehicleId:st
  const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Nepřihlášen."},{status:401});
  const {vehicleId}=await context.params;const access=await getVehicleAccess(vehicleId,session.user.id);
  if(!access)return NextResponse.json({error:"Vozidlo nebylo nalezeno."},{status:404});
- const documents=await prisma.document.findMany({where:{vehicleId},orderBy:{createdAt:"desc"},select:{id:true,kind:true,fileName:true,mimeType:true,sizeBytes:true,description:true,createdAt:true,uploadedBy:{select:{name:true,email:true}}}});
+ const documents=await prisma.document.findMany({where:{vehicleId},orderBy:{createdAt:"desc"},select:{id:true,kind:true,fileName:true,mimeType:true,sizeBytes:true,description:true,createdAt:true}});
  return NextResponse.json({documents:documents.map(d=>({...d,sizeBytes:Number(d.sizeBytes)}))});
 }
 export async function POST(request:Request,context:{params:Promise<{vehicleId:string}>}){
