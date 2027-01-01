@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { VehicleForm } from "./VehicleForm";
 import { InvitationList } from "./InvitationList";
+import { NotificationCenter } from "./NotificationCenter";
 
 export default async function GaragePage() {
   const session = await auth();
@@ -22,7 +23,7 @@ export default async function GaragePage() {
     <main className="min-h-screen">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#0b0e11]/90 px-6 py-5 backdrop-blur-xl lg:px-10">
         <Link href="/garaz" className="text-xl font-black">Suko<span className="text-yellow-400">Garáž</span></Link>
-        <form action={async () => { "use server"; await signOut({ redirectTo: "/" }); }}>
+        <div className="flex items-center gap-3"><NotificationCenter /><form action={async () => { "use server"; await signOut({ redirectTo: "/" }); }}>
           <button className="rounded-lg border border-white/15 px-4 py-2 text-sm text-zinc-300 hover:bg-white/5">Odhlásit</button>
         </form>
       </header>
