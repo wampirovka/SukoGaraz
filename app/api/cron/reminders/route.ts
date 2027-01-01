@@ -15,6 +15,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Nepovoleno." }, { status: 401 });
   }
 
+  // Remove expired rate-limit buckets so unique attacker-controlled subjects cannot grow this table forever.
+  await prisma.rateLimitBucket.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+
   const reminders = await prisma.reminder.findMany({
     where: { isCompleted: false },
     include: {
