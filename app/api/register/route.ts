@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { enforceRateLimit, requestAddressKey } from "@/lib/rate-limit";
+import { createSecurityToken } from "@/lib/security-tokens";
+import { sendVerificationEmail } from "@/lib/mailer";
 
 const registrationSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -10,6 +13,10 @@ const registrationSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const ipKey = await requestAddressKey(request);
+  if (!(await enforceRateLimit(`register:ip:${ipKey}`, 5, 15 * 60_000))) {
+    return NextResponse.json({ error: "Příliš mnoho pokusů. Zkuste to později." }, { status: 429 });
+  }
   let body: unknown;
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Neplatný požadavek." }, { status: 400 }); }
@@ -20,17 +27,25 @@ export async function POST(request: Request) {
   }
 
   const email = parsed.data.email.toLowerCase();
-  const passwordHash = await hash(parsed.data.password, 12);
+  const emailKey = await requestAddressKey(new Request("https://local.invalid", { headers: { "x-rate-limit-subject": email } }));
+  if (!(await enforceRateLimit(`register:email:${emailKey}`, 3, 60 * 60_000))) {
+    return NextResponse.json({ error: "Příliš mnoho pokusů. Zkuste to později." }, { status: 429 });
+  }
+
   try {
+    const passwordHash = await hash(parsed.data.password, 12);
     const user = await prisma.user.create({
       data: { name: parsed.data.name, email, passwordHash },
-      select: { id: true, name: true, email: true, createdAt: true }
+      select: { id: true, email: true }
     });
-    return NextResponse.json({ user }, { status: 201 });
+    const token = await createSecurityToken(user.id, "EMAIL_VERIFICATION", 24 * 60 * 60_000);
+    await sendVerificationEmail(user.email, token);
+    return NextResponse.json({ message: "Účet byl vytvořen. Ověřte e-mail pomocí odkazu, který jsme vám poslali." }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: "Účet s tímto e-mailem již existuje." }, { status: 409 });
     }
-    return NextResponse.json({ error: "Registraci se nepodařilo dokončit." }, { status: 500 });
+    console.error("Registration failed", error);
+    return NextResponse.json({ error: "Registraci se nepodařilo dokončit. Zkontrolujte nastavení e-mailové služby." }, { status: 500 });
   }
 }
