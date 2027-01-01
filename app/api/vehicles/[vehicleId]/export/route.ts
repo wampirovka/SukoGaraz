@@ -5,7 +5,7 @@ import {requireVehicleOwner} from "@/lib/authz";
 export const runtime="nodejs";
 function cell(value:unknown){
  let text=value==null?"":value instanceof Date?value.toISOString().slice(0,10):String(value);
- if(/^[=+@\\-\\t\\r]/.test(text))text="'"+text;
+ if(text.length&&["=","+","-","@","\t","\r"].includes(text[0]))text="'"+text;
  return '"'+text.replace(/"/g,'""')+'"';
 }
 export async function GET(_request:Request,context:{params:Promise<{vehicleId:string}>}){
