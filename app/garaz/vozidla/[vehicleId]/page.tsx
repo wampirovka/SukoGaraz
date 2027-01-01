@@ -10,6 +10,7 @@ import { FuelManager } from "./FuelManager";
 import { ExpenseManager } from "./ExpenseManager";
 import { DefectManager } from "./DefectManager";
 import { ReminderManager } from "./ReminderManager";
+import { Timeline } from "./Timeline";
 
 export default async function VehiclePage({ params }: { params: Promise<{ vehicleId: string }> }) {
   const session = await auth();
@@ -63,6 +64,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ vehicl
       </section>}
       <DefectManager vehicleId={vehicle.id} />
       <ReminderManager vehicleId={vehicle.id} />
+      <Timeline vehicleId={vehicle.id} />
       <ServiceManager vehicleId={vehicle.id} canCreate={true} />
       {access.role === "OWNER" && <MemberManager vehicleId={vehicle.id} />}
     </section>
