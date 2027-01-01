@@ -42,7 +42,7 @@ export async function PATCH(request:Request,context:{params:Promise<{vehicleId:s
  let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:"Neplatný požadavek."},{status:400});}
  const parsed=z.object({id:z.string().min(1),isCompleted:z.boolean()}).safeParse(body);
  if(!parsed.success)return NextResponse.json({error:"Neplatná změna připomínky."},{status:400});
- const existing=await prisma.reminder.findFirst({where:{id:parsed.data.id,vehicleId},select:{id:true}});
+ const existing=await prisma.reminder.findFirst({where:{id:parsed.data.id,vehicleId}});
  if(!existing)return NextResponse.json({error:"Připomínka nebyla nalezena."},{status:404});
  const item=await prisma.$transaction(async tx=>{
   const updated=await tx.reminder.update({where:{id:existing.id},data:{isCompleted:parsed.data.isCompleted,completedAt:parsed.data.isCompleted?new Date():null}});
