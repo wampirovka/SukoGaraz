@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getVehicleAccess } from "@/lib/authz";
+import { canManageServiceRecord } from "@/lib/access-policy";
 
 type Context = { params: Promise<{ vehicleId: string; serviceId: string }> };
 const schema = z.object({
@@ -21,7 +22,7 @@ export async function PATCH(request: Request, context: Context) {
   const access = await getVehicleAccess(vehicleId, session.user.id);
   if (!access) return NextResponse.json({ error: "Záznam nebyl nalezen." }, { status: 404 });
   const existing = await prisma.serviceRecord.findFirst({ where: { id: serviceId, vehicleId }, select: { id: true, authorId: true } });
-  if (!existing || (access.role === "MECHANIC" && existing.authorId !== session.user.id)) {
+  if (!existing || !canManageServiceRecord(access.role, session.user.id, existing.authorId)) {
     return NextResponse.json({ error: "Tento servisní záznam nemůžete upravovat." }, { status: 404 });
   }
   let body: unknown;
