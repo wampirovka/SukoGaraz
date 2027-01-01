@@ -23,10 +23,16 @@ export async function POST(request: Request) {
   if (!(await enforceRateLimit(`verify-resend:email:${emailKey}`, 3, 60 * 60_000))) {
     return NextResponse.json({ message }, { status: 200 });
   }
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, emailVerified: true } });
-  if (user && !user.emailVerified) {
-    const token = await createSecurityToken(user.id, "EMAIL_VERIFICATION", 24 * 60 * 60_000);
-    await sendVerificationEmail(user.email, token);
+
+  try {
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, emailVerified: true } });
+    if (user && !user.emailVerified) {
+      const token = await createSecurityToken(user.id, "EMAIL_VERIFICATION", 24 * 60 * 60_000);
+      await sendVerificationEmail(user.email, token);
+    }
+  } catch (error) {
+    // Do not reveal account existence or mail-provider configuration.
+    console.error("Verification resend processing failed", error);
   }
   return NextResponse.json({ message });
 }
