@@ -69,3 +69,32 @@ Dokumenty jsou povolené jako PDF/JPG/PNG/WEBP, maximálně 15 MB. Server kontro
 - [ ] Otestovat registraci, ověření e-mailu, reset hesla a cron
 - [ ] Zkontrolovat závislosti a bezpečnostní advisories; CI spouští `npm audit --audit-level=high`
 - [ ] Provést testovací nasazení s reálnou PostgreSQL a persistentním diskem
+
+## Docker Compose na vlastním serveru
+
+Repozitář obsahuje samostatný Docker Compose stack pro SukoGaráž. Databáze nemá publikovaný host port a je dostupná pouze uvnitř vlastní Docker sítě. Aplikace se na hostitele váže výhradně přes loopback, aby nebyla přímo vystavená internetu; veřejný provoz má obsloužit stávající HTTPS reverzní proxy.
+
+1. Naklonujte repozitář a přepněte se na schválenou produkční větev.
+2. Zkopírujte `.env.docker.example` do `.env`. Nastavte silná tajemství, SMTP a veřejnou HTTPS adresu.
+3. **Než vyberete `SUKOGARAZ_HOST_PORT`, zkontrolujte obsazené porty a všechny existující kontejnery.** Compose záměrně nemá výchozí port a bez výslovného nastavení se nespustí.
+4. Pro `POSTGRES_PASSWORD` použijte 64 hexadecimálních znaků (např. výstup `openssl rand -hex 32`), aby bylo bezpečné vložit heslo do PostgreSQL connection URL.
+5. Ověřte výslednou konfiguraci příkazem `docker compose config`. Zkontrolujte, že ukazuje pouze port určený pro SukoGaráž.
+6. Teprve po kontrole spusťte `docker compose up -d --build`.
+7. Ověřte `docker compose ps`, `docker compose logs --tail=100 app` a lokální health endpoint `/api/health`.
+8. V existující reverzní proxy přidejte samostatný host/domain pro SukoGaráž a nasměrujte jej na `127.0.0.1:SUKOGARAZ_HOST_PORT`. Neměňte konfiguraci ostatních projektů.
+
+Compose používá vlastní pojmenované volumes `sukogaraz_prod_postgres_data` a `sukogaraz_prod_private_uploads`; nepřipojuje ani nemaže volumes ostatních projektů. PostgreSQL není publikována na hostitelský port. Před každou migrací nebo aktualizací proveďte zálohu databáze i privátních dokumentů. Nikdy nepoužívejte `docker compose down -v` na produkčních datech.
+
+Pro kontrolu portů ve Windows PowerShellu:
+```powershell
+docker ps --format "table {{.Names}}\t{{.Ports}}"
+Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Select-Object LocalAddress,LocalPort,OwningProcess
+```
+
+Na Linuxovém hostiteli:
+```bash
+docker ps --format 'table {{.Names}}\t{{.Ports}}'
+sudo ss -ltnp
+```
+
+Cron připomínek nastavte na hostiteli jednou denně. Použijte port SukoGaráže a tajný token z lokálního `.env`; token nikdy nevkládejte do repozitáře ani do plánovací URL.
