@@ -12,12 +12,13 @@ const createSchema = z.object({
   occurredAt: z.string().datetime().optional(),
   odometerKm: z.number().int().min(0).max(10000000).optional().nullable()
 });
-const updateSchema = z.object({
+const updateShape = {
   status: z.enum(["NEW","DIAGNOSED","WAITING","IN_PROGRESS","RESOLVED"]).optional(),
   severity: z.enum(["LOW","MEDIUM","HIGH","CRITICAL"]).optional(),
   description: z.string().trim().max(5000).optional().nullable(),
   category: z.string().trim().max(80).optional().nullable()
-}).refine(value => Object.keys(value).length > 0);
+};
+const updateSchema = z.object(updateShape).refine(value => Object.keys(value).length > 0);
 
 export async function GET(_request: Request, context: { params: Promise<{ vehicleId: string }> }) {
   const session = await auth();
@@ -60,7 +61,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ vehic
   if(!access) return NextResponse.json({error:"Vozidlo nebylo nalezeno."},{status:404});
   let body:unknown;
   try{body=await request.json();}catch{return NextResponse.json({error:"Neplatný požadavek."},{status:400});}
-  const parsed=z.object({id:z.string().min(1),...updateSchema.shape}).safeParse(body);
+  const parsed=z.object({id:z.string().min(1),...updateShape}).safeParse(body);
   if(!parsed.success) return NextResponse.json({error:"Neplatná změna závady."},{status:400});
   const {id,...changes}=parsed.data;
   const existing=await prisma.defect.findFirst({where:{id,vehicleId},select:{id:true}});
