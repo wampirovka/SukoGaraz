@@ -9,6 +9,7 @@ import { ServiceManager } from "./ServiceManager";
 import { FuelManager } from "./FuelManager";
 import { ExpenseManager } from "./ExpenseManager";
 import { DefectManager } from "./DefectManager";
+import { ReminderManager } from "./ReminderManager";
 
 export default async function VehiclePage({ params }: { params: Promise<{ vehicleId: string }> }) {
   const session = await auth();
@@ -61,6 +62,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ vehicl
         <p className="mt-4 text-xs text-zinc-500">Záznamů tankování: {costSummary.fuelCount} · servisních položek: {costSummary.serviceLineCount} · ostatních nákladů: {costSummary.expenseCount}{costSummary.fuelUnpriced > 0 ? ` · ${costSummary.fuelUnpriced} tankování bez zadané ceny není v součtu zahrnuto` : ""}. Přehled zahrnuje pouze údaje, které byly skutečně zadány.</p>
       </section>}
       <DefectManager vehicleId={vehicle.id} />
+      <ReminderManager vehicleId={vehicle.id} />
       <ServiceManager vehicleId={vehicle.id} canCreate={true} />
       {access.role === "OWNER" && <MemberManager vehicleId={vehicle.id} />}
     </section>
