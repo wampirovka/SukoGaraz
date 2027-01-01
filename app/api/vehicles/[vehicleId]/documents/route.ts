@@ -8,6 +8,13 @@ import {getVehicleAccess} from "@/lib/authz";
 export const runtime="nodejs";
 const maxBytes=15*1024*1024;
 const allowed=new Set(["application/pdf","image/jpeg","image/png","image/webp"]);
+function matchesSignature(type:string,bytes:Uint8Array){
+ if(type==="application/pdf")return new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
+ if(type==="image/jpeg")return bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+ if(type==="image/png")return bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47;
+ if(type==="image/webp")return new TextDecoder().decode(bytes.slice(0,4))==="RIFF"&&new TextDecoder().decode(bytes.slice(8,12))==="WEBP";
+ return false;
+}
 const kinds=["INVOICE","RECEIPT","MOT_REPORT","SERVICE","INSURANCE","VEHICLE_DOCUMENT","PHOTO","OTHER"] as const;
 export async function GET(_request:Request,context:{params:Promise<{vehicleId:string}>}){
  const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Nepřihlášen."},{status:401});
@@ -26,6 +33,8 @@ export async function POST(request:Request,context:{params:Promise<{vehicleId:st
  if(file.size<1||file.size>maxBytes)return NextResponse.json({error:"Soubor musí mít velikost do 15 MB."},{status:400});
  if(!allowed.has(file.type))return NextResponse.json({error:"Povolené jsou pouze PDF, JPG, PNG a WEBP."},{status:400});
  if(typeof kind!=="string"||!(kinds as readonly string[]).includes(kind))return NextResponse.json({error:"Neplatný typ dokumentu."},{status:400});
+ const bytes=bytes;
+ if(!matchesSignature(file.type,bytes.subarray(0,16)))return NextResponse.json({error:"Obsah souboru neodpovídá deklarovanému typu."},{status:400});
  const safeName=file.name.replace(/[\\/\\0-\\x1f]/g,"_").slice(0,180)||"dokument";
  const storageDir=path.resolve(process.env.PRIVATE_UPLOAD_DIR||path.join(process.cwd(),"private-uploads"));
  const storageKey=randomUUID();
