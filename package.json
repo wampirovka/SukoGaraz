@@ -24,9 +24,9 @@
     "react": "^19.1.10",
     "react-dom": "^19.1.10",
     "zod": "^4.6.7",
-    "nodemailer": "^10.1.4",
     "pg": "^8.16.3",
-    "dotenv": "^17.2.3"
+    "dotenv": "^17.2.3",
+    "nodemailer10": "npm:nodemailer@^10.1.4"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
