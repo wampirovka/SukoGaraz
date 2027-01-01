@@ -26,7 +26,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Zkontrolujte jméno, e-mail a heslo (alespoň 12 znaků; nejvýše 72 bajtů)." }, { status: 400 });
   }
 
-  const emailKey = rateLimitSubjectKey(parsed.data.email);
+  const email = parsed.data.email.toLowerCase();
+  const emailKey = rateLimitSubjectKey(email);
   if (!(await enforceRateLimit(`register:email:${emailKey}`, 3, 60 * 60_000))) {
     return NextResponse.json({ error: "Příliš mnoho pokusů. Zkuste to později." }, { status: 429 });
   }
@@ -34,17 +35,25 @@ export async function POST(request: Request) {
   try {
     const passwordHash = await hash(parsed.data.password, 12);
     const user = await prisma.user.create({
-      data: { name: parsed.data.name, email: parsed.data.email.toLowerCase(), passwordHash },
+      data: { name: parsed.data.name, email, passwordHash },
       select: { id: true, email: true }
     });
-    const token = await createSecurityToken(user.id, "EMAIL_VERIFICATION", 24 * 60 * 60_000);
-    await sendVerificationEmail(user.email, token);
+    try {
+      const token = await createSecurityToken(user.id, "EMAIL_VERIFICATION", 24 * 60 * 60_000);
+      await sendVerificationEmail(user.email, token);
+    } catch (mailError) {
+      // The account exists; do not report registration as failed or expose SMTP details.
+      console.error("Verification email delivery failed after registration", mailError);
+      return NextResponse.json({
+        message: "Účet byl vytvořen, ale ověřovací e-mail se nepodařilo odeslat. Použijte možnost znovu poslat ověřovací odkaz."
+      }, { status: 201 });
+    }
     return NextResponse.json({ message: "Účet byl vytvořen. Ověřte e-mail pomocí odkazu, který jsme vám poslali." }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: "Účet s tímto e-mailem již existuje." }, { status: 409 });
     }
     console.error("Registration failed", error);
-    return NextResponse.json({ error: "Registraci se nepodařilo dokončit. Zkontrolujte nastavení e-mailové služby." }, { status: 500 });
+    return NextResponse.json({ error: "Registraci se nepodařilo dokončit." }, { status: 500 });
   }
 }
