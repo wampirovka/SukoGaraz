@@ -14,8 +14,8 @@ export async function GET(_request:Request,context:{params:Promise<{vehicleId:st
  const dir=path.resolve(process.env.PRIVATE_UPLOAD_DIR||path.join(process.cwd(),"private-uploads"));
  try{
   const bytes=await readFile(path.join(dir,doc.storageKey));
-  const safeName=doc.fileName.replace(/[\r\n"\\]/g,"_");
-  return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":doc.mimeType,"Content-Disposition":"attachment; filename=\""+safeName+"\"","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+  const safeName=[...doc.fileName].map(char=>{const code=char.charCodeAt(0);return code>=32&&code<=126&&char!=="\""&&code!==92?char:"_";}).join("");
+  return new NextResponse(new Uint8Array(bytes),{headers:{"Content-Type":doc.mimeType,"Content-Disposition":"attachment; filename=\""+safeName+"\"; filename*=UTF-8''"+encodeURIComponent(doc.fileName),"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  }catch{return NextResponse.json({error:"Soubor nebyl nalezen v privátním úložišti."},{status:404});}
 }
 
