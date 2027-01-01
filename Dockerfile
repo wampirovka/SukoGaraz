@@ -14,7 +14,9 @@ RUN npm run build
 
 FROM base AS runner
 ENV NODE_ENV=production
-RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 nextjs
+RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 nextjs \
+    && mkdir -p /var/lib/sukogaraz/uploads \
+    && chown -R nextjs:nodejs /var/lib/sukogaraz
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
