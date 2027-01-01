@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { notFound, redirect } from "next/navigation";
+import { serviceLineAuthorWhere } from "@/lib/access-policy";
 
 export type VehicleAccess = { vehicleId: string; userId: string; role: "OWNER" | "MECHANIC" };
 
@@ -55,7 +56,7 @@ export async function listVisibleServiceRecords(vehicleId: string, userId: strin
       id: true, title: true, complaint: true, workPerformed: true, status: true,
       receivedAt: true, completedAt: true, odometerKm: true, createdAt: true, authorId: true,
       lines: {
-        where: access.role === "OWNER" ? {} : { serviceRecord: { authorId: userId } },
+        where: serviceLineAuthorWhere(access.role, userId),
         select: { id: true, type: true, name: true, description: true, quantity: true, unit: true, unitPrice: true, totalPrice: true }
       }
     }
