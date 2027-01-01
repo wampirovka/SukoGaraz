@@ -1,0 +1,358 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VehicleRole {
+  OWNER
+  MECHANIC
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  LPG
+  CNG
+  ELECTRIC
+  HYBRID
+  OTHER
+}
+
+enum EnergyUnit {
+  LITER
+  KWH
+  KG
+  M3
+}
+
+enum ServiceStatus {
+  NEW
+  DIAGNOSIS
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ServiceLineType {
+  PART
+  MATERIAL
+  LABOR
+  OTHER
+}
+
+enum DefectStatus {
+  NEW
+  DIAGNOSED
+  WAITING
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum DefectSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ReminderKind {
+  MOT
+  EMISSIONS
+  INSURANCE
+  HIGHWAY_VIGNETTE
+  OIL
+  TIMING_BELT
+  BRAKE_FLUID
+  TIRES
+  BATTERY
+  AIR_CONDITIONING
+  CUSTOM
+}
+
+enum DocumentKind {
+  INVOICE
+  RECEIPT
+  MOT_REPORT
+  SERVICE
+  INSURANCE
+  VEHICLE_DOCUMENT
+  PHOTO
+  OTHER
+}
+
+enum NotificationKind {
+  IN_APP
+  EMAIL
+}
+
+model User {
+  id              String           @id @default(cuid())
+  name            String?
+  email           String           @unique
+  emailVerified   DateTime?
+  image           String?
+  passwordHash    String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  accounts        Account[]
+  sessions        Session[]
+  ownedVehicles   Vehicle[]        @relation("VehicleOwner")
+  vehicleAccess   VehicleMember[]
+  serviceRecords  ServiceRecord[]  @relation("ServiceAuthor")
+  reminders       Reminder[]       @relation("ReminderCreator")
+  documents       Document[]       @relation("DocumentUploader")
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Vehicle {
+  id                 String          @id @default(cuid())
+  ownerId            String
+  make               String
+  model              String
+  generation         String?
+  year               Int?
+  vin                String?
+  registrationNumber String?
+  bodyType           String?
+  engine             String?
+  engineCapacityCc   Int?
+  powerKw            Int?
+  fuelType           FuelType        @default(OTHER)
+  transmission       String?
+  drivetrain         String?
+  acquiredAt         DateTime?
+  initialOdometerKm  Int?
+  currentOdometerKm  Int?
+  color              String?
+  notes              String?         @db.Text
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  owner              User            @relation("VehicleOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members            VehicleMember[]
+  fuelEntries        FuelEntry[]
+  serviceRecords     ServiceRecord[]
+  defects            Defect[]
+  reminders          Reminder[]
+  documents          Document[]
+  auditLogs          AuditLog[]
+
+  @@index([ownerId])
+  @@index([registrationNumber])
+  @@index([vin])
+}
+
+model VehicleMember {
+  id          String      @id @default(cuid())
+  vehicleId   String
+  userId      String
+  role        VehicleRole @default(MECHANIC)
+  invitedAt   DateTime    @default(now())
+  acceptedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  vehicle     Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, userId])
+  @@index([userId, role])
+}
+
+model FuelEntry {
+  id             String    @id @default(cuid())
+  vehicleId      String
+  occurredAt     DateTime
+  odometerKm     Int
+  fuelType       FuelType
+  quantity       Decimal   @db.Decimal(12, 3)
+  unit           EnergyUnit
+  unitPrice      Decimal?  @db.Decimal(12, 4)
+  totalPrice     Decimal?  @db.Decimal(12, 2)
+  isFull         Boolean   @default(false)
+  station        String?
+  notes          String?   @db.Text
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  vehicle        Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, occurredAt])
+  @@index([vehicleId, odometerKm])
+}
+
+model ServiceRecord {
+  id             String        @id @default(cuid())
+  vehicleId      String
+  authorId       String
+  title          String
+  complaint      String?       @db.Text
+  workPerformed  String?       @db.Text
+  status         ServiceStatus @default(NEW)
+  receivedAt     DateTime?
+  completedAt    DateTime?
+  odometerKm     Int?
+  warrantyUntil  DateTime?
+  notes          String?       @db.Text
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  vehicle        Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  author         User          @relation("ServiceAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  lines          ServiceLine[]
+  documents      Document[]
+  defects        Defect[]
+
+  @@index([vehicleId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([vehicleId, status])
+}
+
+model ServiceLine {
+  id             String          @id @default(cuid())
+  serviceRecordId String
+  type           ServiceLineType
+  name           String
+  description    String?         @db.Text
+  quantity       Decimal         @default(1) @db.Decimal(12, 3)
+  unit           String?
+  unitPrice      Decimal         @db.Decimal(12, 2)
+  totalPrice     Decimal         @db.Decimal(12, 2)
+  createdAt      DateTime        @default(now())
+  serviceRecord  ServiceRecord   @relation(fields: [serviceRecordId], references: [id], onDelete: Cascade)
+
+  @@index([serviceRecordId, type])
+}
+
+model Defect {
+  id          String         @id @default(cuid())
+  vehicleId   String
+  serviceId   String?
+  title       String
+  description String?        @db.Text
+  category    String?
+  severity    DefectSeverity @default(MEDIUM)
+  status      DefectStatus   @default(NEW)
+  occurredAt  DateTime       @default(now())
+  odometerKm  Int?
+  resolvedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  vehicle     Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  service     ServiceRecord? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId, status])
+  @@index([serviceId])
+}
+
+model Reminder {
+  id            String        @id @default(cuid())
+  vehicleId     String
+  createdById   String
+  kind          ReminderKind  @default(CUSTOM)
+  title         String
+  description   String?       @db.Text
+  dueAt         DateTime?
+  dueOdometerKm Int?
+  repeatDays    Int?
+  repeatKm      Int?
+  isCompleted   Boolean       @default(false)
+  completedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  vehicle       Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  createdBy     User          @relation("ReminderCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, dueAt])
+  @@index([vehicleId, dueOdometerKm])
+}
+
+model Document {
+  id             String       @id @default(cuid())
+  vehicleId      String
+  uploadedById   String
+  serviceRecordId String?
+  kind           DocumentKind @default(OTHER)
+  fileName       String
+  storageKey     String       @unique
+  mimeType       String
+  sizeBytes      BigInt
+  description    String?      @db.Text
+  createdAt      DateTime     @default(now())
+  vehicle        Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  uploadedBy     User         @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  serviceRecord  ServiceRecord? @relation(fields: [serviceRecordId], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId, createdAt])
+  @@index([serviceRecordId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  kind      NotificationKind
+  title     String
+  body      String           @db.Text
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  vehicleId  String?
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  vehicle    Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId, createdAt])
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+}
