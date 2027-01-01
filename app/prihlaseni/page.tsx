@@ -19,6 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <label className="block text-sm text-zinc-300">Heslo<input required type="password" name="password" autoComplete="current-password" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none focus:border-yellow-400" /></label>
           <button className="w-full rounded-xl bg-yellow-400 px-5 py-3 font-bold text-black hover:bg-yellow-300">Přihlásit se</button>
         </form>
+        <p className="mt-4 text-sm"><Link href="/overeni-emailu" className="text-zinc-400 hover:text-white">Nepřišel ověřovací e-mail?</Link></p>
         <p className="mt-4 text-sm"><Link href="/zapomenute-heslo" className="text-yellow-400 hover:text-yellow-300">Zapomněli jste heslo?</Link></p>
         <p className="mt-6 text-sm text-zinc-400">Ještě nemáte účet? <Link href="/registrace" className="font-semibold text-yellow-400">Registrace</Link></p>
       </section>
