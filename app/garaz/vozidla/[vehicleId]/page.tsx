@@ -46,6 +46,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ vehicl
       <p className="text-sm font-semibold uppercase tracking-[0.2em] text-yellow-400">Detail vozidla</p>
       <h1 className="mt-2 text-4xl font-bold">{vehicle.make} {vehicle.model}</h1>
       <p className="mt-2 text-zinc-400">{vehicle.year ?? "Rok neuveden"} · {vehicle.registrationNumber ?? "Bez RZ"} · {vehicle.currentOdometerKm?.toLocaleString("cs-CZ") ?? "Stav tachometru neuveden"} km</p>
+      {access.role === "OWNER" && <div className="mt-5"><a href={"/api/vehicles/"+vehicle.id+"/export"} className="inline-flex items-center rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-zinc-200 transition hover:border-yellow-400/50 hover:text-yellow-300">Exportovat evidenci do CSV</a></div>}
       {access.role === "OWNER" ? <VehicleEditor vehicle={{
         id: vehicle.id, make: vehicle.make, model: vehicle.model, year: vehicle.year,
         registrationNumber: vehicle.registrationNumber, vin: vehicle.vin, generation: vehicle.generation,
