@@ -19,10 +19,12 @@ export async function POST(request:Request){
   if(reminder.dueOdometerKm!=null&&reminder.vehicle.currentOdometerKm!=null&&reminder.vehicle.currentOdometerKm>=reminder.dueOdometerKm)candidates.push({key:"reminder:"+reminder.id+":odometer",title:"Kilometrový termín: "+reminder.title,body:reminder.vehicle.make+" "+reminder.vehicle.model+" dosáhl "+reminder.vehicle.currentOdometerKm.toLocaleString("cs-CZ")+" km (termín "+reminder.dueOdometerKm.toLocaleString("cs-CZ")+" km)."});
   for(const candidate of candidates){
    const result=await prisma.notification.createMany({data:[{userId:reminder.vehicle.ownerId,kind:"IN_APP",title:candidate.title,body:candidate.body,sourceKey:candidate.key}],skipDuplicates:true});
-   if(result.count===0)continue;
-   created++;
+   if(result.count>0)created++;
    if(process.env.SMTP_HOST&&process.env.MAIL_FROM){
-    try{await sendReminderEmail(reminder.vehicle.owner.email,candidate.title,candidate.body);await prisma.notification.update({where:{sourceKey:candidate.key},data:{sentAt:new Date()}});sent++;}catch{/* In-app notification remains available when SMTP is temporarily unavailable. */}
+    const pending=await prisma.notification.findUnique({where:{sourceKey:candidate.key},select:{id:true,sentAt:true}});
+    if(pending&&!pending.sentAt){
+     try{await sendReminderEmail(reminder.vehicle.owner.email,candidate.title,candidate.body);await prisma.notification.update({where:{id:pending.id},data:{sentAt:new Date()}});sent++;}catch{/* Retry on the next scheduled run. */}
+    }
    }
   }
  }
