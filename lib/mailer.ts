@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer10";
 
 function getTransport() {
   const host = process.env.SMTP_HOST;
