@@ -52,6 +52,10 @@ curl -fsS -X POST https://garaz.example.cz/api/cron/reminders \
 
 Token ukládejte do prostředí cron služby, ne do repozitáře ani do URL.
 
+## Relace a změna hesla
+
+Po změně hesla se zvýší verze relace uživatele a dříve vydané JWT relace přestanou být platné. Při prvním nasazení této ochrany budou odmítnuty také starší relace bez verze; uživatelé se proto budou muset znovu přihlásit.
+
 ## Privátní dokumenty
 
 Dokumenty jsou povolené jako PDF/JPG/PNG/WEBP, maximálně 15 MB. Server kontroluje deklarovaný MIME typ i základní signaturu souboru. Soubory jsou pojmenovány náhodným identifikátorem a stahují se pouze přes autorizovaný endpoint. Mechanik může dokumenty vozidla číst a nahrávat; smazat je může vlastník nebo jejich nahrávající.
