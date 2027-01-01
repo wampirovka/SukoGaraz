@@ -30,7 +30,7 @@ export async function GET(_request:Request,context:{params:Promise<{vehicleId:st
  for(const x of expenses)add("Ostatní náklad",x.occurredAt,x.title,x.category,"",null,null,null,x.amount,x.notes);
  for(const x of defects)add("Závada",x.occurredAt,x.title,x.category??"",x.status,x.odometerKm,null,null,null,x.description);
  for(const x of reminders)add("Připomínka",x.dueAt??x.createdAt,x.title,x.kind,x.isCompleted?"Dokončeno":"Aktivní",x.dueOdometerKm,null,null,null,x.description);
- const csv="\\uFEFF"+rows.map(row=>row.join(";")).join("\\r\\n");
+ const csv=String.fromCharCode(0xfeff)+rows.map(row=>row.join(";")).join(String.fromCharCode(13,10));
  const name=(vehicle.registrationNumber??vehicle.make+"-"+vehicle.model).replace(/[^a-zA-Z0-9_-]/g,"_");
  return new NextResponse(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":"attachment; filename=\"sukogaraz-"+name+".csv\"","Cache-Control":"private, no-store"}});
 }
