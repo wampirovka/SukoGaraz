@@ -2,6 +2,7 @@ import {NextResponse} from "next/server";
 import {auth} from "@/auth";
 import {prisma} from "@/lib/prisma";
 import {getVehicleAccess,listVisibleServiceRecords} from "@/lib/authz";
+import {canViewVehicleCosts} from "@/lib/access-policy";
 export async function GET(_request:Request,context:{params:Promise<{vehicleId:string}>}){
  const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Nepřihlášen."},{status:401});
  const {vehicleId}=await context.params;const access=await getVehicleAccess(vehicleId,session.user.id);
@@ -10,8 +11,8 @@ export async function GET(_request:Request,context:{params:Promise<{vehicleId:st
   listVisibleServiceRecords(vehicleId,session.user.id),
   prisma.defect.findMany({where:{vehicleId},select:{id:true,title:true,status:true,severity:true,occurredAt:true},orderBy:{occurredAt:"desc"}}),
   prisma.reminder.findMany({where:{vehicleId},select:{id:true,title:true,isCompleted:true,dueAt:true,dueOdometerKm:true,createdAt:true},orderBy:{createdAt:"desc"}}),
-  access.role==="OWNER"?prisma.fuelEntry.findMany({where:{vehicleId},select:{id:true,occurredAt:true,fuelType:true,quantity:true,unit:true,totalPrice:true,odometerKm:true},orderBy:{occurredAt:"desc"}}):Promise.resolve([]),
-  access.role==="OWNER"?prisma.vehicleExpense.findMany({where:{vehicleId},select:{id:true,occurredAt:true,title:true,category:true,amount:true},orderBy:{occurredAt:"desc"}}):Promise.resolve([])
+  canViewVehicleCosts(access.role)?prisma.fuelEntry.findMany({where:{vehicleId},select:{id:true,occurredAt:true,fuelType:true,quantity:true,unit:true,totalPrice:true,odometerKm:true},orderBy:{occurredAt:"desc"}}):Promise.resolve([]),
+  canViewVehicleCosts(access.role)?prisma.vehicleExpense.findMany({where:{vehicleId},select:{id:true,occurredAt:true,title:true,category:true,amount:true},orderBy:{occurredAt:"desc"}}):Promise.resolve([])
  ]);
  const events=[
   ...services.map(x=>({id:"service-"+x.id,type:"SERVICE",date:x.completedAt??x.receivedAt??x.createdAt,title:x.title,detail:x.workPerformed??x.complaint??"Servisní záznam",status:x.status})),
