@@ -90,6 +90,11 @@ enum NotificationKind {
   EMAIL
 }
 
+enum SecurityTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 model User {
   id              String           @id @default(cuid())
   name            String?
@@ -108,6 +113,7 @@ model User {
   documents       Document[]       @relation("DocumentUploader")
   notifications   Notification[]
   auditLogs       AuditLog[]
+  securityTokens  SecurityToken[]
 }
 
 model Account {
@@ -355,4 +361,26 @@ model AuditLog {
   @@index([vehicleId, createdAt])
   @@index([userId, createdAt])
   @@index([entityType, entityId])
+}
+
+
+model SecurityToken {
+  id        String               @id @default(cuid())
+  userId    String
+  tokenHash String               @unique
+  purpose   SecurityTokenPurpose
+  expiresAt DateTime
+  createdAt DateTime             @default(now())
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
