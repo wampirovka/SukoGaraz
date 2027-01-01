@@ -35,14 +35,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user?.passwordHash || !user.emailVerified) return null;
         if (!(await compare(parsed.data.password, user.passwordHash))) return null;
-        return { id: user.id, name: user.name, email: user.email, image: user.image };
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+          sessionVersion: user.sessionVersion
+        };
       }
     })
   ],
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, user }) {
-      if (user?.id) token.userId = user.id;
+      if (user?.id) {
+        token.userId = user.id;
+        token.sessionVersion = (user as typeof user & { sessionVersion?: number }).sessionVersion;
+      }
+
+      // Tokens issued before sessionVersion was introduced are invalidated too.
+      if (typeof token.userId !== "string" || typeof token.sessionVersion !== "number") return null;
+      const currentUser = await prisma.user.findUnique({
+        where: { id: token.userId },
+        select: { sessionVersion: true }
+      });
+      if (!currentUser || currentUser.sessionVersion !== token.sessionVersion) return null;
       return token;
     },
     async session({ session, token }) {
