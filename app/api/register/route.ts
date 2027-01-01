@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { enforceRateLimit, requestAddressKey } from "@/lib/rate-limit";
+import { enforceRateLimit, rateLimitSubjectKey, requestAddressKey } from "@/lib/rate-limit";
 import { createSecurityToken } from "@/lib/security-tokens";
 import { sendVerificationEmail } from "@/lib/mailer";
 
 const registrationSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254),
-  password: z.string().min(12).max(72)
+  password: z.string().min(12).max(72).refine(value => Buffer.byteLength(value, "utf8") <= 72, "Heslo je příliš dlouhé.")
 });
 
 export async function POST(request: Request) {
@@ -23,11 +23,10 @@ export async function POST(request: Request) {
 
   const parsed = registrationSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Zkontrolujte jméno, e-mail a heslo (alespoň 12 znaků)." }, { status: 400 });
+    return NextResponse.json({ error: "Zkontrolujte jméno, e-mail a heslo (alespoň 12 znaků; nejvýše 72 bajtů)." }, { status: 400 });
   }
 
-  const email = parsed.data.email.toLowerCase();
-  const emailKey = await requestAddressKey(new Request("https://local.invalid", { headers: { "x-rate-limit-subject": email } }));
+  const emailKey = rateLimitSubjectKey(parsed.data.email);
   if (!(await enforceRateLimit(`register:email:${emailKey}`, 3, 60 * 60_000))) {
     return NextResponse.json({ error: "Příliš mnoho pokusů. Zkuste to později." }, { status: 429 });
   }
@@ -35,7 +34,7 @@ export async function POST(request: Request) {
   try {
     const passwordHash = await hash(parsed.data.password, 12);
     const user = await prisma.user.create({
-      data: { name: parsed.data.name, email, passwordHash },
+      data: { name: parsed.data.name, email: parsed.data.email.toLowerCase(), passwordHash },
       select: { id: true, email: true }
     });
     const token = await createSecurityToken(user.id, "EMAIL_VERIFICATION", 24 * 60 * 60_000);
