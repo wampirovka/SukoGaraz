@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, requestAddressKey } from "@/lib/rate-limit";
+import { createHash } from "node:crypto";
 import { createSecurityToken } from "@/lib/security-tokens";
 import { sendPasswordResetEmail } from "@/lib/mailer";
 
@@ -18,6 +19,10 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ message: genericMessage });
   const email = parsed.data.email.toLowerCase();
+  const emailKey = createHash("sha256").update(email).digest("hex");
+  if (!(await enforceRateLimit(`forgot:email:${emailKey}`, 3, 60 * 60_000))) {
+    return NextResponse.json({ message: genericMessage }, { status: 200 });
+  }
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, emailVerified: true } });
   if (user?.emailVerified) {
     const token = await createSecurityToken(user.id, "PASSWORD_RESET", 60 * 60_000);
