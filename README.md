@@ -43,7 +43,7 @@ Aplikace poběží na http://localhost:3000.
 - [x] Ochrana stránky garáže a serverové ověřování přístupu k vozidlu
 - [x] Oddělení finančních údajů mechaniků v servisním API
 - [ ] Spustit CI a ověřit Prisma schema, migraci, typy a produkční build
-- [ ] E-mailové ověření, reset hesla a ochrana proti automatizovaným pokusům o přihlášení/registraci
+- [x] E-mailové ověření, reset hesla a databázové omezení pokusů o přihlášení/registraci (SMTP vyžaduje konfiguraci)
 - [ ] Testy autorizace včetně pokusů o přístup k cizím vozidlům
 - [ ] CRUD vozidel a správa pozvánek mechaniků
 - [ ] Moduly servisu, tankování, nákladů, závad a připomínek
@@ -52,3 +52,13 @@ Aplikace poběží na http://localhost:3000.
 ## Bezpečnostní poznámky
 
 Toto je vývojová základna, nikoliv připravené veřejné produkční nasazení. Před otevřením registrace veřejnosti je nutné doplnit e-mailové ověření, rate limiting, reset hesla, bezpečnostní testy a zálohování. Databázové schéma a migrace musí projít CI validací proti PostgreSQL.
+
+
+## E-mailová služba
+
+Pro ověřování adres a obnovu hesla nastavte v prostředí aplikace:
+- `SMTP_HOST`, `SMTP_PORT`, případně `SMTP_USER` a `SMTP_PASS`
+- `MAIL_FROM` jako ověřenou odesílací adresu
+- `APP_URL` jako veřejnou základní adresu aplikace (např. `https://garaz.example.cz`)
+
+Odkazy pro ověření e-mailu platí 24 hodin, odkazy pro obnovu hesla 1 hodinu. V databázi se ukládají pouze SHA-256 otisky náhodných tokenů. Rate limiting používá PostgreSQL, takže funguje i při více instancích aplikace.
