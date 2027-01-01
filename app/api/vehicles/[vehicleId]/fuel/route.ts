@@ -10,8 +10,8 @@ const schema = z.object({
   fuelType: z.enum(["PETROL","DIESEL","LPG","CNG","ELECTRIC","HYBRID","OTHER"]),
   quantity: z.number().positive().max(100000),
   unit: z.enum(["LITER","KWH","KG","M3"]),
-  unitPrice: z.number().positive().max(1000000).optional().nullable(),
-  totalPrice: z.number().positive().max(100000000).optional().nullable(),
+  unitPrice: z.number().min(0).max(1000000).optional().nullable(),
+  totalPrice: z.number().min(0).max(100000000).optional().nullable(),
   isFull: z.boolean().default(false),
   station: z.string().trim().max(160).optional().nullable(),
   notes: z.string().trim().max(3000).optional().nullable()
