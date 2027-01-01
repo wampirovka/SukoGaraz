@@ -56,7 +56,7 @@ export function FuelManager({vehicleId}:{vehicleId:string}) {
   async function submit(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();setBusy(true);setError("");setMessage("");
     try{
-      const r=await fetch(`/api/vehicles/${vehicleId}/fuel`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({occurredAt:new Date(occurredAt).toISOString(),odometerKm:Number(odometer),fuelType,unit,quantity:Number(quantity),unitPrice:unitPrice?Number(unitPrice):null,totalPrice:totalPrice?Number(totalPrice):null,isFull,station:station||null,notes:notes||null})});
+      const r=await fetch(`/api/vehicles/${vehicleId}/fuel`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({occurredAt:new Date(occurredAt).toISOString(),odometerKm:Number(odometer),fuelType,unit,quantity:Number(quantity),unitPrice:unitPrice!==""?Number(unitPrice):null,totalPrice:totalPrice!==""?Number(totalPrice):null,isFull,station:station||null,notes:notes||null})});
       const d=await r.json();if(!r.ok){setError(d.error??"Záznam se nepodařilo uložit.");return;}
       setQuantity("");setUnitPrice("");setTotalPrice("");setStation("");setNotes("");setForm(false);setMessage("Tankování bylo uloženo.");await load();
     }catch(e){setError(e instanceof Error?e.message:"Záznam se nepodařilo uložit.");}finally{setBusy(false);}
