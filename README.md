@@ -36,6 +36,18 @@ Aplikace poběží na http://localhost:3000.
 - API pro servis vrací mechanikovi pouze jeho vlastní finanční položky. API tankování je pouze pro majitele.
 - Dokumenty se vydávají výhradně přes autorizovaný serverový endpoint; storageKey není veřejná URL.
 
+## Testy
+
+Před nasazením spusťte:
+
+```bash
+npm run test:policy
+npm run typecheck
+npm run build
+```
+
+Regresní testy pokrývají role majitele a mechanika, správu servisních záznamů, připomínek, dokumentů a viditelnost finančních údajů. CI je spouští automaticky.
+
 ## Aktuální stav
 
 - [x] Datový model V1 a PostgreSQL migrace
