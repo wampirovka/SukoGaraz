@@ -1,0 +1,20 @@
+import {NextResponse} from "next/server";
+import {readFile} from "node:fs/promises";
+import path from "node:path";
+import {auth} from "@/auth";
+import {prisma} from "@/lib/prisma";
+import {getVehicleAccess} from "@/lib/authz";
+export const runtime="nodejs";
+export async function GET(_request:Request,context:{params:Promise<{vehicleId:string;documentId:string}>}){
+ const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Nepřihlášen."},{status:401});
+ const {vehicleId,documentId}=await context.params;const access=await getVehicleAccess(vehicleId,session.user.id);
+ if(!access)return NextResponse.json({error:"Dokument nebyl nalezen."},{status:404});
+ const doc=await prisma.document.findFirst({where:{id:documentId,vehicleId},select:{storageKey:true,fileName:true,mimeType:true}});
+ if(!doc)return NextResponse.json({error:"Dokument nebyl nalezen."},{status:404});
+ const dir=path.resolve(process.env.PRIVATE_UPLOAD_DIR||path.join(process.cwd(),"private-uploads"));
+ try{
+  const bytes=await readFile(path.join(dir,doc.storageKey));
+  const safeName=doc.fileName.replace(/[\r\n"\\]/g,"_");
+  return new NextResponse(bytes,{headers:{"Content-Type":doc.mimeType,"Content-Disposition":"attachment; filename=\""+safeName+"\"","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+ }catch{return NextResponse.json({error:"Soubor nebyl nalezen v privátním úložišti."},{status:404});}
+}
