@@ -341,6 +341,7 @@ model Notification {
   body      String           @db.Text
   readAt    DateTime?
   sentAt    DateTime?
+  sourceKey String?          @unique
   createdAt DateTime         @default(now())
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
