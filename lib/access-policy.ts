@@ -24,3 +24,8 @@ export function canViewVehicleCosts(role: VehicleRole): boolean {
 export function serviceLineAuthorWhere(role: VehicleRole, userId: string): { serviceRecord?: { authorId: string } } {
   return role === "OWNER" ? {} : { serviceRecord: { authorId: userId } };
 }
+
+/** Rejects legacy, missing and stale JWT session versions. */
+export function hasCurrentSessionVersion(tokenVersion: unknown, currentVersion: number): boolean {
+  return typeof tokenVersion === "number" && Number.isInteger(tokenVersion) && tokenVersion === currentVersion;
+}
