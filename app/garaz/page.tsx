@@ -20,19 +20,19 @@ export default async function GaragePage() {
 
   return (
     <main className="min-h-screen">
-      <header className="flex items-center justify-between border-b border-white/10 px-6 py-5 lg:px-10">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#0b0e11]/90 px-6 py-5 backdrop-blur-xl lg:px-10">
         <Link href="/garaz" className="text-xl font-black">Suko<span className="text-yellow-400">Garáž</span></Link>
         <form action={async () => { "use server"; await signOut({ redirectTo: "/" }); }}>
           <button className="rounded-lg border border-white/15 px-4 py-2 text-sm text-zinc-300 hover:bg-white/5">Odhlásit</button>
         </form>
       </header>
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="mx-auto max-w-6xl px-6 py-10 lg:py-14">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-yellow-400">Osobní přehled</p>
         <h1 className="mt-3 text-4xl font-bold">Moje garáž</h1>
         <p className="mt-3 text-zinc-400">Přehled vozidel a jejich technických údajů.</p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          <article className="rounded-2xl border border-white/10 bg-garage-900 p-6"><p className="text-sm text-zinc-400">Dostupná vozidla</p><p className="mt-2 text-4xl font-bold">{vehicles.length}</p></article>
-          <article className="rounded-2xl border border-white/10 bg-garage-900 p-6"><p className="text-sm text-zinc-400">Vlastní vozidla</p><p className="mt-2 text-4xl font-bold">{ownedCount}</p></article>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <article className="rounded-2xl border border-white/10 bg-garage-900/80 p-6 transition hover:border-yellow-400/30"><p className="text-sm text-zinc-400">Dostupná vozidla</p><p className="mt-2 text-4xl font-bold">{vehicles.length}</p></article>
+          <article className="rounded-2xl border border-white/10 bg-garage-900/80 p-6 transition hover:border-yellow-400/30"><p className="text-sm text-zinc-400">Vlastní vozidla</p><p className="mt-2 text-4xl font-bold">{ownedCount}</p></article>
         </div>
         <InvitationList />
         <section className="mt-10">
@@ -41,11 +41,11 @@ export default async function GaragePage() {
             <div className="mt-4 rounded-2xl border border-dashed border-white/15 p-8 text-center text-zinc-400">Zatím tu není žádné vozidlo. Přidej první a začneme mu vést historii.</div>
           ) : (
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {vehicles.map((vehicle) => <Link href={`/garaz/vozidla/${vehicle.id}`} key={vehicle.id} className="rounded-2xl border border-white/10 bg-garage-900 p-5 transition hover:border-yellow-400/50"><div className="flex items-start justify-between gap-2"><h3 className="font-bold">{vehicle.make} {vehicle.model}</h3><span className="rounded-full bg-white/5 px-2 py-1 text-xs text-zinc-400">{vehicle.ownerId === session.user.id ? "Majitel" : "Mechanik"}</span></div><p className="mt-2 text-sm text-zinc-400">{vehicle.year ?? "Rok neuveden"} · {vehicle.registrationNumber ?? "Bez RZ"}</p><p className="mt-4 text-sm text-zinc-500">{vehicle.currentOdometerKm?.toLocaleString("cs-CZ") ?? "Tachometr neuveden"} km</p></Link>)}
+              {vehicles.map((vehicle) => <Link href={`/garaz/vozidla/${vehicle.id}`} key={vehicle.id} className="group rounded-2xl border border-white/10 bg-gradient-to-br from-garage-900 to-[#0e1216] p-5 shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:border-yellow-400/50 hover:shadow-yellow-400/5"><div className="flex items-start justify-between gap-2"><h3 className="font-bold transition group-hover:text-yellow-300">{vehicle.make} {vehicle.model}</h3><span className="rounded-full bg-white/5 px-2 py-1 text-xs text-zinc-400">{vehicle.ownerId === session.user.id ? "Majitel" : "Mechanik"}</span></div><p className="mt-2 text-sm text-zinc-400">{vehicle.year ?? "Rok neuveden"} · {vehicle.registrationNumber ?? "Bez RZ"}</p><p className="mt-4 text-sm text-zinc-500">{vehicle.currentOdometerKm?.toLocaleString("cs-CZ") ?? "Tachometr neuveden"} km</p></Link>)}
             </div>
           )}
         </section>
-        <section className="mt-10 rounded-2xl border border-white/10 bg-garage-900 p-6">
+        <section className="mt-10 rounded-2xl border border-white/10 bg-gradient-to-br from-garage-900 to-[#0e1216] p-6 sm:p-8">
           <h2 className="text-xl font-bold">Přidat vozidlo</h2>
           <p className="mt-2 text-sm text-zinc-400">Základní údaje můžeš později upravit v detailu vozidla.</p>
           <VehicleForm />
