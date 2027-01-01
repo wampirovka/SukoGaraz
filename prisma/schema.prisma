@@ -102,6 +102,7 @@ model User {
   emailVerified   DateTime?
   image           String?
   passwordHash    String?
+  sessionVersion  Int              @default(0)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   accounts        Account[]
