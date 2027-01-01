@@ -2,11 +2,16 @@ import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
+/** Hash an application-level subject such as a normalized email address. */
+export function rateLimitSubjectKey(subject: string) {
+  return createHash("sha256").update(subject.trim().toLowerCase()).digest("hex");
+}
+
+/** Derive the client address only from headers set by the trusted reverse proxy. */
 export async function requestAddressKey(request: Request) {
-  const subject = request.headers.get("x-rate-limit-subject");
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const address = subject ?? forwarded ?? request.headers.get("x-real-ip") ?? "unknown";
-  return createHash("sha256").update(address.toLowerCase()).digest("hex");
+  const address = forwarded ?? request.headers.get("x-real-ip") ?? "unknown";
+  return rateLimitSubjectKey(address);
 }
 
 export async function enforceRateLimit(key: string, limit: number, windowMs: number) {
