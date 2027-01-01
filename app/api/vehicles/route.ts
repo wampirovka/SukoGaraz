@@ -46,6 +46,7 @@ export async function POST(request: Request) {
   const vehicle = await prisma.vehicle.create({
     data: {
       ...data,
+      owner: { connect: { id: session.user.id } },
       generation: data.generation || null, vin: data.vin?.toUpperCase() || null,
       registrationNumber: data.registrationNumber?.toUpperCase() || null,
       acquiredAt: data.acquiredAt ? new Date(data.acquiredAt) : null
