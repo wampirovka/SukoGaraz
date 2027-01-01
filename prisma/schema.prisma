@@ -114,6 +114,7 @@ model User {
   notifications   Notification[]
   auditLogs       AuditLog[]
   securityTokens  SecurityToken[]
+  vehicleExpenses VehicleExpense[]
 }
 
 model Account {
@@ -184,6 +185,7 @@ model Vehicle {
   reminders          Reminder[]
   documents          Document[]
   auditLogs          AuditLog[]
+  expenses           VehicleExpense[]
 
   @@index([ownerId])
   @@index([registrationNumber])
@@ -383,4 +385,36 @@ model RateLimitBucket {
   expiresAt DateTime
 
   @@index([expiresAt])
+}
+
+
+enum VehicleExpenseCategory {
+  INSURANCE
+  MOT
+  EMISSIONS
+  TIRES
+  WASH
+  HIGHWAY_VIGNETTE
+  PARKING
+  TOLL
+  CLEANING
+  OTHER
+}
+
+model VehicleExpense {
+  id          String                 @id @default(cuid())
+  vehicleId   String
+  authorId    String
+  occurredAt  DateTime
+  category    VehicleExpenseCategory
+  title       String
+  amount      Decimal                @db.Decimal(12, 2)
+  notes       String?                @db.Text
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  vehicle     Vehicle                @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  author      User                   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, occurredAt])
+  @@index([authorId, createdAt])
 }
