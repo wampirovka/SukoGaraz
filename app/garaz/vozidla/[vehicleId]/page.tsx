@@ -6,6 +6,7 @@ import { getVehicleAccess } from "@/lib/authz";
 import { VehicleEditor } from "./VehicleEditor";
 import { MemberManager } from "./MemberManager";
 import { ServiceManager } from "./ServiceManager";
+import { FuelManager } from "./FuelManager";
 
 export default async function VehiclePage({ params }: { params: Promise<{ vehicleId: string }> }) {
   const session = await auth();
@@ -27,6 +28,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ vehicl
         engine: vehicle.engine, fuelType: vehicle.fuelType, engineCapacityCc: vehicle.engineCapacityCc,
         powerKw: vehicle.powerKw, currentOdometerKm: vehicle.currentOdometerKm, color: vehicle.color, notes: vehicle.notes
       }} /> : <p className="mt-8 rounded-xl border border-white/10 p-5 text-zinc-300">Úpravy údajů vozidla může provádět pouze jeho majitel.</p>}
+      {access.role === "OWNER" && <FuelManager vehicleId={vehicle.id} />}
       <ServiceManager vehicleId={vehicle.id} canCreate={true} />
       {access.role === "OWNER" && <MemberManager vehicleId={vehicle.id} />}
     </section>
