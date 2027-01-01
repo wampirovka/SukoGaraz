@@ -47,8 +47,8 @@ export async function PATCH(request:Request,context:{params:Promise<{vehicleId:s
  const item=await prisma.$transaction(async tx=>{
   const updated=await tx.reminder.update({where:{id:existing.id},data:{isCompleted:parsed.data.isCompleted,completedAt:parsed.data.isCompleted?new Date():null}});
   if(parsed.data.isCompleted&&(existing.repeatDays||existing.repeatKm)){
-   const nextDueAt=existing.dueAt&&existing.repeatDays?new Date(existing.dueAt.getTime()+existing.repeatDays*86400000):existing.dueAt;
-   const nextDueKm=existing.dueOdometerKm!=null&&existing.repeatKm?existing.dueOdometerKm+existing.repeatKm:existing.dueOdometerKm;
+   const nextDueAt=existing.repeatDays?(existing.dueAt?new Date(existing.dueAt.getTime()+existing.repeatDays*86400000):null):null;
+   const nextDueKm=existing.repeatKm?(existing.dueOdometerKm!=null?existing.dueOdometerKm+existing.repeatKm:null):null;
    await tx.reminder.create({data:{vehicleId,createdById:existing.createdById,kind:existing.kind,title:existing.title,description:existing.description,dueAt:nextDueAt,dueOdometerKm:nextDueKm,repeatDays:existing.repeatDays,repeatKm:existing.repeatKm}});
   }
   await tx.auditLog.create({data:{userId:session.user!.id,vehicleId,action:"VEHICLE_REMINDER_UPDATED",entityType:"Reminder",entityId:updated.id}});
