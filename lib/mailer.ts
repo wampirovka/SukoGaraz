@@ -35,3 +35,10 @@ export async function sendPasswordResetEmail(email: string, token: string) {
     `Pro nastavení nového hesla otevřete tento odkaz: ${url.toString()}\nOdkaz platí 1 hodinu.`,
     `<p>Požádali jste o obnovu hesla. Otevřete odkaz:</p><p><a href="${url.toString()}">Nastavit nové heslo</a></p><p>Odkaz platí 1 hodinu. Pokud jste o obnovu nežádali, e-mail ignorujte.</p>`);
 }
+
+export async function sendReminderEmail(email: string, title: string, body: string) {
+  const base = process.env.APP_URL ?? process.env.AUTH_URL ?? "http://localhost:3000";
+  const url = new URL("/garaz", base);
+  await send(email, title + " | SukoGaráž", body + "\\n\\nOtevřít garáž: " + url.toString(),
+    "<p>" + body.replace(/[&<>"]/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;" }[char] ?? char)) + "</p><p><a href=\"" + url.toString() + "\">Otevřít garáž</a></p>");
+}
