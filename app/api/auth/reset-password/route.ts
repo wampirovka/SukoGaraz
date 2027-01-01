@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       where: { id: record.id, userId: record.userId, purpose: "PASSWORD_RESET", expiresAt: { gt: new Date() } }
     });
     if (result.count !== 1) return false;
-    await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+    await tx.user.update({ where: { id: record.userId }, data: { passwordHash, sessionVersion: { increment: 1 } } });
     await tx.securityToken.deleteMany({ where: { userId: record.userId, purpose: "PASSWORD_RESET" } });
     return true;
   });
