@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
       - run: npx prisma validate
       - run: npx prisma generate
       - run: npm run typecheck
