@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getVehicleAccess } from "@/lib/authz";
+import { canManageReminder } from "@/lib/access-policy";
 
 const kinds=["MOT","EMISSIONS","INSURANCE","HIGHWAY_VIGNETTE","OIL","TIMING_BELT","BRAKE_FLUID","TIRES","BATTERY","AIR_CONDITIONING","CUSTOM"] as const;
 const createSchema=z.object({
@@ -25,7 +26,7 @@ export async function POST(request:Request,context:{params:Promise<{vehicleId:st
  const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Nepřihlášen."},{status:401});
  const {vehicleId}=await context.params;const access=await getVehicleAccess(vehicleId,session.user.id);
  if(!access)return NextResponse.json({error:"Vozidlo nebylo nalezeno."},{status:404});
- if(access.role!=="OWNER")return NextResponse.json({error:"Připomínky může spravovat pouze majitel vozidla."},{status:404});
+ if(!canManageReminder(access.role))return NextResponse.json({error:"Připomínky může spravovat pouze majitel vozidla."},{status:404});
  let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:"Neplatný požadavek."},{status:400});}
  const parsed=createSchema.safeParse(body);if(!parsed.success)return NextResponse.json({error:"Zadejte název a alespoň datum nebo kilometrický termín."},{status:400});
  const d=parsed.data;
@@ -40,7 +41,7 @@ export async function PATCH(request:Request,context:{params:Promise<{vehicleId:s
  const session=await auth();if(!session?.user?.id)return NextResponse.json({error:"Nepřihlášen."},{status:401});
  const {vehicleId}=await context.params;const access=await getVehicleAccess(vehicleId,session.user.id);
  if(!access)return NextResponse.json({error:"Vozidlo nebylo nalezeno."},{status:404});
- if(access.role!=="OWNER")return NextResponse.json({error:"Připomínky může spravovat pouze majitel vozidla."},{status:404});
+ if(!canManageReminder(access.role))return NextResponse.json({error:"Připomínky může spravovat pouze majitel vozidla."},{status:404});
  let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:"Neplatný požadavek."},{status:400});}
  const parsed=z.object({id:z.string().min(1),isCompleted:z.boolean()}).safeParse(body);
  if(!parsed.success)return NextResponse.json({error:"Neplatná změna připomínky."},{status:400});
