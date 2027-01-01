@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, rateLimitSubjectKey, requestAddressKey } from "@/lib/rate-limit";
 import authConfig from "@/auth.config";
+import { hasCurrentSessionVersion } from "@/lib/access-policy";
 
 const credentialsSchema = z.object({
   email: z.string().email().max(254),
@@ -59,7 +60,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         where: { id: token.userId },
         select: { sessionVersion: true }
       });
-      if (!currentUser || currentUser.sessionVersion !== token.sessionVersion) return null;
+      if (!currentUser || !hasCurrentSessionVersion(token.sessionVersion, currentUser.sessionVersion)) return null;
       return token;
     },
     async session({ session, token }) {
