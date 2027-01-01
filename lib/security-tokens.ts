@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { SecurityTokenPurpose } from "@prisma/client";
+import type { SecurityTokenPurpose } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export function hashSecurityToken(token: string) {
