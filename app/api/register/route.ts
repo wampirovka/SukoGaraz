@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { hash } from "bcryptjs";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+
+const registrationSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().trim().email().max(254),
+  password: z.string().min(12).max(72)
+});
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Neplatný požadavek." }, { status: 400 }); }
+
+  const parsed = registrationSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Zkontrolujte jméno, e-mail a heslo (alespoň 12 znaků)." }, { status: 400 });
+  }
+
+  const email = parsed.data.email.toLowerCase();
+  const passwordHash = await hash(parsed.data.password, 12);
+  try {
+    const user = await prisma.user.create({
+      data: { name: parsed.data.name, email, passwordHash },
+      select: { id: true, name: true, email: true, createdAt: true }
+    });
+    return NextResponse.json({ user }, { status: 201 });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "Účet s tímto e-mailem již existuje." }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Registraci se nepodařilo dokončit." }, { status: 500 });
+  }
+}
