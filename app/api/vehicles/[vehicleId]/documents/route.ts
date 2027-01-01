@@ -33,14 +33,14 @@ export async function POST(request:Request,context:{params:Promise<{vehicleId:st
  if(file.size<1||file.size>maxBytes)return NextResponse.json({error:"Soubor musí mít velikost do 15 MB."},{status:400});
  if(!allowed.has(file.type))return NextResponse.json({error:"Povolené jsou pouze PDF, JPG, PNG a WEBP."},{status:400});
  if(typeof kind!=="string"||!(kinds as readonly string[]).includes(kind))return NextResponse.json({error:"Neplatný typ dokumentu."},{status:400});
- const bytes=bytes;
+ const bytes=Buffer.from(await file.arrayBuffer());
  if(!matchesSignature(file.type,bytes.subarray(0,16)))return NextResponse.json({error:"Obsah souboru neodpovídá deklarovanému typu."},{status:400});
  const safeName=file.name.replace(/[\\/\\0-\\x1f]/g,"_").slice(0,180)||"dokument";
  const storageDir=path.resolve(process.env.PRIVATE_UPLOAD_DIR||path.join(process.cwd(),"private-uploads"));
  const storageKey=randomUUID();
  try{
   await mkdir(storageDir,{recursive:true});
-  await writeFile(path.join(storageDir,storageKey),Buffer.from(await file.arrayBuffer()),{flag:"wx",mode:0o600});
+  await writeFile(path.join(storageDir,storageKey),bytes,{flag:"wx",mode:0o600});
   const document=await prisma.$transaction(async tx=>{
    const created=await tx.document.create({data:{vehicleId,uploadedById:session.user!.id,kind:kind as typeof kinds[number],fileName:safeName,storageKey,mimeType:file.type,sizeBytes:BigInt(file.size),description:typeof description==="string"?description.slice(0,2000):null}});
    await tx.auditLog.create({data:{userId:session.user!.id,vehicleId,action:"VEHICLE_DOCUMENT_UPLOADED",entityType:"Document",entityId:created.id}});
