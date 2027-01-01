@@ -7,7 +7,8 @@ Veřejná webová aplikace/PWA pro evidenci vozidel, tankování, servisu, záva
 - Next.js + TypeScript + Tailwind CSS
 - PostgreSQL + Prisma
 - Auth.js (credentials, JWT session) + bcrypt
-- PWA a privátní soubory budou doplněny v dalších milnících
+- PWA manifest a service worker pro instalaci
+- Privátní úložiště dokumentů mimo veřejný web root
 
 ## Spuštění lokálně
 
@@ -33,22 +34,44 @@ Aplikace poběží na http://localhost:3000.
 - Mechanik nemá přístup k tankování, cenám paliva ani souhrnným nákladům vozidla.
 - Oprávnění se ověřují na serveru podle databáze. Role z klienta ani JWT se nepovažuje za autoritativní.
 - API pro servis vrací mechanikovi pouze jeho vlastní finanční položky. API tankování je pouze pro majitele.
-- Dokumenty se budou vydávat výhradně přes autorizovaný serverový endpoint; storageKey není veřejná URL.
+- Dokumenty se vydávají výhradně přes autorizovaný serverový endpoint; storageKey není veřejná URL.
+
+## Testy
+
+Před nasazením spusťte:
+
+```bash
+npm run test:policy
+npm run typecheck
+npm run build
+```
+
+Regresní testy pokrývají role majitele a mechanika, správu servisních záznamů, připomínek, dokumentů a viditelnost finančních údajů. CI je spouští automaticky.
 
 ## Aktuální stav
 
-- [x] Datový model V1 a počáteční PostgreSQL migrace
+- [x] Datový model V1 a PostgreSQL migrace
 - [x] Základ Next.js aplikace a tmavý vizuální základ
-- [x] Registrace s hashováním hesel a přihlášení přes Auth.js
-- [x] Ochrana stránky garáže a serverové ověřování přístupu k vozidlu
-- [x] Oddělení finančních údajů mechaniků v servisním API
-- [ ] Spustit CI a ověřit Prisma schema, migraci, typy a produkční build
-- [ ] E-mailové ověření, reset hesla a ochrana proti automatizovaným pokusům o přihlášení/registraci
-- [ ] Testy autorizace včetně pokusů o přístup k cizím vozidlům
-- [ ] CRUD vozidel a správa pozvánek mechaniků
-- [ ] Moduly servisu, tankování, nákladů, závad a připomínek
-- [ ] Dokumenty, notifikace, exporty a PWA
+- [x] Registrace, e-mailové ověření, přihlášení a obnova hesla
+- [x] Rate limiting registrace, přihlášení a obnovy hesla
+- [x] Ochrana garáže a serverové ověřování přístupu k vozidlu
+- [x] Správa vozidel a pozvánek mechaniků
+- [x] Servis, tankování, náklady, závady a připomínky
+- [x] Dokumenty, in-app notifikace a plánované připomínky
+- [x] Časová osa, CSV export a základ PWA
+- [ ] Integrační testy autorizace včetně přímých API požadavků
+- [ ] Kompletní bezpečnostní review a testovací nasazení
+- [ ] Produkční nasazení, zálohování a ověření obnovy
 
-## Bezpečnostní poznámky
+## E-mailová služba
 
-Toto je vývojová základna, nikoliv připravené veřejné produkční nasazení. Před otevřením registrace veřejnosti je nutné doplnit e-mailové ověření, rate limiting, reset hesla, bezpečnostní testy a zálohování. Databázové schéma a migrace musí projít CI validací proti PostgreSQL.
+Pro ověřování adres a obnovu hesla nastavte v prostředí aplikace:
+- `SMTP_HOST`, `SMTP_PORT`, případně `SMTP_USER` a `SMTP_PASS`
+- `MAIL_FROM` jako ověřenou odesílací adresu
+- `APP_URL` jako veřejnou základní adresu aplikace (např. `https://garaz.example.cz`)
+
+Odkazy pro ověření e-mailu platí 24 hodin, odkazy pro obnovu hesla 1 hodinu. V databázi se ukládají pouze SHA-256 otisky náhodných tokenů. Rate limiting používá PostgreSQL, takže funguje i při více instancích aplikace.
+
+## Nasazení
+
+Podrobný postup, proměnné prostředí, privátní storage a plánování připomínek popisuje [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

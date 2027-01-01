@@ -1,10 +1,10 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum VehicleRole {
@@ -90,6 +90,11 @@ enum NotificationKind {
   EMAIL
 }
 
+enum SecurityTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 model User {
   id              String           @id @default(cuid())
   name            String?
@@ -97,6 +102,7 @@ model User {
   emailVerified   DateTime?
   image           String?
   passwordHash    String?
+  sessionVersion  Int              @default(0)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   accounts        Account[]
@@ -108,6 +114,8 @@ model User {
   documents       Document[]       @relation("DocumentUploader")
   notifications   Notification[]
   auditLogs       AuditLog[]
+  securityTokens  SecurityToken[]
+  vehicleExpenses VehicleExpense[]
 }
 
 model Account {
@@ -178,6 +186,7 @@ model Vehicle {
   reminders          Reminder[]
   documents          Document[]
   auditLogs          AuditLog[]
+  expenses           VehicleExpense[]
 
   @@index([ownerId])
   @@index([registrationNumber])
@@ -333,6 +342,8 @@ model Notification {
   body      String           @db.Text
   readAt    DateTime?
   sentAt    DateTime?
+  emailClaimedAt DateTime?
+  sourceKey String?          @unique
   createdAt DateTime         @default(now())
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -355,4 +366,58 @@ model AuditLog {
   @@index([vehicleId, createdAt])
   @@index([userId, createdAt])
   @@index([entityType, entityId])
+}
+
+
+model SecurityToken {
+  id        String               @id @default(cuid())
+  userId    String
+  tokenHash String               @unique
+  purpose   SecurityTokenPurpose
+  expiresAt DateTime
+  createdAt DateTime             @default(now())
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+
+enum VehicleExpenseCategory {
+  INSURANCE
+  MOT
+  EMISSIONS
+  TIRES
+  WASH
+  HIGHWAY_VIGNETTE
+  PARKING
+  TOLL
+  CLEANING
+  OTHER
+}
+
+model VehicleExpense {
+  id          String                 @id @default(cuid())
+  vehicleId   String
+  authorId    String
+  occurredAt  DateTime
+  category    VehicleExpenseCategory
+  title       String
+  amount      Decimal                @db.Decimal(12, 2)
+  notes       String?                @db.Text
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  vehicle     Vehicle                @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  author      User                   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, occurredAt])
+  @@index([authorId, createdAt])
 }

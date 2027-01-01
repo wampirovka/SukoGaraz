@@ -17,7 +17,7 @@ export function RegistrationForm() {
       });
       const data = await response.json();
       if (!response.ok) { setError(data.error ?? "Registrace se nezdařila."); return; }
-      router.push("/prihlaseni?registrace=ok");
+      router.push("/prihlaseni?overeni=odeslano");
     } catch { setError("Nepodařilo se spojit se serverem."); }
     finally { setBusy(false); }
   }

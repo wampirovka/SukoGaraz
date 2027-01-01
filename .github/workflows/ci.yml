@@ -1,5 +1,9 @@
 name: CI
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
@@ -9,6 +13,20 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sukogaraz
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sukogaraz"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sukogaraz?schema=public
       AUTH_SECRET: ci-only-secret-not-for-production
@@ -19,7 +37,12 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
       - run: npx prisma validate
       - run: npx prisma generate
+      - name: Apply migrations to a clean PostgreSQL database
+        run: npx prisma migrate deploy
+      - run: npm run test:policy
       - run: npm run typecheck
       - run: npm run build

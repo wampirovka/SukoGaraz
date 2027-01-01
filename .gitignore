@@ -6,6 +6,10 @@ coverage
 .env
 .env.*
 !.env.example
+!.env.docker.example
 *.log
 .DS_Store
 .vercel
+
+# Local private uploads, never commit user documents
+private-uploads/
